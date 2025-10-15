@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>黃金ETF進場評估模組</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      padding: 20px;
+    }
+    h1 { color: #d4af37; }
+    .module {
+      background: #fff;
+      border: 1px solid #ccc;
+      padding: 20px;
+      margin-bottom: 30px;
+      border-left: 5px solid #d4af37;
+    }
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin: 5px 0 10px;
+    }
+    button {
+      background-color: #d4af37;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      cursor: pointer;
+    }
+    .result {
+      font-weight: bold;
+      margin-top: 10px;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  <h1>黃金ETF進場評估模組</h1>
+
+  <div class="module">
+    <h2>📈 金價 vs ETF漲幅比分析</h2>
+    <input type="number" id="goldStart" placeholder="起始金價（如：1900）">
+    <input type="number" id="goldEnd" placeholder="目前金價（如：1950）">
+    <input type="number" id="etfStart" placeholder="起始ETF價（如：18.5）">
+    <input type="number" id="etfEnd" placeholder="目前ETF價（如：20.2）">
+    <button onclick="comparePerformance()">分析漲幅比</button>
+    <div class="result" id="performanceResult"></div>
+  </div>
+
+  <div class="module">
+    <h2>📊 ETF盤上價比計算與警示</h2>
+    <input type="number" id="goldPrice" placeholder="金價（如：1950）">
+    <input type="number" id="etfPrice" placeholder="ETF市價（如：20.5）">
+    <button onclick="checkPremium()">計算盤上價比</button>
+    <div class="result" id="premiumResult"></div>
+  </div>
+
+  <div class="module">
+    <h2>📉 金價回潰模擬</h2>
+    <input type="number" id="collapsePrice" placeholder="目前金價（如：1950）">
+    <button onclick="simulateCollapse()">模擬回跌</button>
+    <div class="result" id="collapseResult"></div>
+  </div>
+
+  <div class="module">
+    <h2>📌 進場策略提示</h2>
+    <input type="number" id="goldNow" placeholder="目前金價">
+    <input type="number" id="etfNow" placeholder="目前ETF價">
+    <button onclick="entryAdvice()">判斷是否可進場</button>
+    <div class="result" id="entryResult"></div>
+  </div>
+
+  <div class="module">
+    <h2>🔄 短線 vs 長線策略分流</h2>
+    <select id="strategyType">
+      <option value="short">短線策略</option>
+      <option value="long">長線策略</option>
+    </select>
+    <button onclick="showStrategy()">顯示策略建議</button>
+    <div class="result" id="strategyResult"></div>
+  </div>
+
+  <script>
+    function comparePerformance() {
+      const gStart = parseFloat(document.getElementById('goldStart').value);
+      const gEnd = parseFloat(document.getElementById('goldEnd').value);
+      const eStart = parseFloat(document.getElementById('etfStart').value);
+      const eEnd = parseFloat(document.getElementById('etfEnd').value);
+      if ([gStart, gEnd, eStart, eEnd].some(isNaN)) {
+        document.getElementById('performanceResult').innerText = '請輸入所有價格';
+        return;
+      }
+      const goldChange = ((gEnd - gStart) / gStart) * 100;
+      const etfChange = ((eEnd - eStart) / eStart) * 100;
+      const ratio = etfChange / goldChange;
+      document.getElementById('performanceResult').innerText =
+        `金價漲幅：${goldChange.toFixed(2)}%\nETF漲幅：${etfChange.toFixed(2)}%\nETF對金價漲幅比：${ratio.toFixed(2)} 倍`;
+    }
+
+    function checkPremium() {
+      const gold = parseFloat(document.getElementById('goldPrice').value);
+      const etf = parseFloat(document.getElementById('etfPrice').value);
+      if (isNaN(gold) || isNaN(etf)) {
+        document.getElementById('premiumResult').innerText = '請輸入金價與ETF價';
+        return;
+      }
+      const ratio = etf / gold;
+      let warning = '';
+      if (ratio > 0.011) warning = '⚠️ 溢價偏高';
+      else if (ratio < 0.009) warning = '⚠️ 折價偏低';
+      else warning = '✅ 價格合理';
+      document.getElementById('premiumResult').innerText =
+        `盤上價比：${(ratio * 100).toFixed(2)}%\n${warning}`;
+    }
+
+    function simulateCollapse() {
+      const price = parseFloat(document.getElementById('collapsePrice').value);
+      if (isNaN(price)) {
+        document.getElementById('collapseResult').innerText = '請輸入金價';
+        return;
+      }
+      const drops = [0.1, 0.15, 0.2];
+      let result = '模擬回跌結果：\n';
+      drops.forEach(d => {
+        result += `回跌 ${d * 100}%：$${(price * (1 - d)).toFixed(2)}\n`;
+      });
+      document.getElementById('collapseResult').innerText = result;
+    }
+
+    function entryAdvice() {
+      const gold = parseFloat(document.getElementById('goldNow').value);
+      const etf = parseFloat(document.getElementById('etfNow').value);
+      if (isNaN(gold) || isNaN(etf)) {
+        document.getElementById('entryResult').innerText = '請輸入金價與ETF價';
+        return;
+      }
+      const ratio = etf / gold;
+      const advice = ratio < 0.0095 ? '✅ 可考慮進場（折價）' : '⛔ 暫不建議進場';
+      document.getElementById('entryResult').innerText = `目前盤上價比：${(ratio * 100).toFixed(2)}%\n${advice}`;
+    }
+
+    function showStrategy() {
+      const type = document.getElementById('strategyType').value;
+      const text = type === 'short'
+        ? '📌 短線策略：設停利5%、停損3%，適合波動期快速操作'
+        : '📌 長線策略：持有180天以上，建議分批進場並定期檢視';
+      document.getElementById('strategyResult').innerText = text;
+    }
+  </script>
+</body>
+</html>
